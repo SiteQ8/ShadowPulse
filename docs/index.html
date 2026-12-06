@@ -28,6 +28,7 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
 .btn{padding:10px 24px;border-radius:6px;font-family:var(--mono);font-size:0.82rem;font-weight:600;cursor:pointer;text-decoration:none;border:none;transition:all .12s}
 .btn-p{background:var(--cyan);color:#050810}.btn-p:hover{background:#40e0ff}
 .btn-s{background:transparent;border:1px solid var(--border);color:var(--text2)}.btn-s:hover{border-color:var(--cyan);color:var(--cyan)}
+.demo-note{max-width:760px;margin:40px auto -28px;padding:0 4px;font-size:.78rem;line-height:1.5;color:var(--text2)}.demo-note b{color:var(--text)}
 .terminal{background:#020408;border:1px solid var(--border);border-radius:10px;overflow:hidden;max-width:760px;margin:40px auto;box-shadow:0 8px 40px rgba(0,0,0,0.5)}
 .term-bar{background:var(--bg2);padding:8px 14px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border)}
 .dot{width:10px;height:10px;border-radius:50%}
@@ -77,6 +78,7 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
     </div>
 </div>
 
+<p class="demo-note"><b>Demo data:</b> the results shown here are hardcoded samples that only show how the tool works. Every host, domain and organisation in them is fictional.</p>
 <div class="terminal">
     <div class="term-bar"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div><span style="font-family:var(--mono);font-size:0.64rem;color:var(--text3);margin-left:8px">root@incident:~#</span></div>
     <div class="term-body"><span class="tc">$</span> <span class="tb">sudo ./shadowpulse.sh</span>
