@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2, 22 December 2026
+
+Fixed
+
+- In a full run the connections were saved fifth, after a search of the whole disk that can take minutes. They are now saved first, then the processes, then the rest.
+- The list of outside addresses holds the connections that closed during the run as well.
+
 ## 1.0.1, 22 December 2026
 
 Fixed

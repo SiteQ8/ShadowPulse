@@ -13,7 +13,7 @@
 set -uo pipefail
 umask 077
 
-VERSION="1.0.1"
+VERSION="1.0.2"
 HOSTNAME=$(hostname 2>/dev/null || echo "unknown")
 DATE_ISO=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 CASE_NAME="case-$(date +"%Y%m%d-%H%M%S")"
@@ -96,12 +96,13 @@ ShadowPulse ${VERSION}: a first look at a Linux machine after an incident
 
 Usage: sudo ./shadowpulse.sh [options]
 
-What to look at (everything, when none is given):
+What to look at (everything, when none is given). This is also the order of a run,
+because what disappears first has to be saved first:
+  --network          Connections, DNS, ARP, routes, firewall
   --volatile         Processes, open files, kernel modules, mounts
   --persistence      Cron, systemd, shell profiles, SSH keys, ld.so.preload
   --malware          Hidden files, webshells, miners, reverse shells, SUID files
   --users            Accounts, sudo rules, sign-ins
-  --network          Connections, DNS, ARP, routes, firewall
   --logs             System, sign-in and web server logs
   --ioc              Addresses, domains, links and hashes to search for elsewhere
   --timeline         Files changed in 72 hours, sign-ins, packages
@@ -116,7 +117,7 @@ Options:
 
 Examples:
   sudo ./shadowpulse.sh
-  sudo ./shadowpulse.sh --volatile --network
+  sudo ./shadowpulse.sh --network --volatile
   sudo ./shadowpulse.sh --malware --persistence --output /mnt/case-disk
 EOF
 }
@@ -180,7 +181,47 @@ save_text "system-info.txt" "$(echo "Hostname: ${HOSTNAME}"; echo "Kernel: $(una
 
 SIGNIN_LOGS=(/var/log/auth.log /var/log/secure)
 
-# ---------------------------------------------------------------- 1. what disappears first
+# ---------------------------------------------------------------- 1. network, which closes while you look
+
+if $RUN_NETWORK; then
+section "Network"
+
+save_evidence "netstat-all.txt" "ss -tulnap || netstat -tulnap"
+save_evidence "netstat-established.txt" "ss -tnap state established"
+log_data "Ports listening: $(ss -tln 2>/dev/null | awk 'NR > 1' | wc -l)"
+
+# With a state filter ss leaves out the state column, so the other end is column 4.
+save_evidence "outbound-connections.txt" "ss -tn state established | awk 'NR > 1 {print \$4}' | sort -u"
+odd_ports=$(ss -tnp state established 2>/dev/null | awk 'NR > 1 {print $3 " to " $4 " " $5}' | grep -E ':(4444|5555|6666|1337|31337|8888|9999)( |$)' | head -10)
+if [[ -n "$odd_ports" ]]; then
+    add_finding "CRITICAL" "A connection on a port attack tools use" "$odd_ports" "Find the program behind it. These ports are common defaults of attack tools, and a few honest services use them too."
+fi
+
+save_evidence "dns-config.txt" "cat /etc/resolv.conf; echo ---; cat /etc/hosts"
+other_dns=$(grep "^nameserver" /etc/resolv.conf 2>/dev/null | grep -vE '127\.|8\.8\.|1\.1\.|9\.9\.' | head -5)
+if [[ -n "$other_dns" ]]; then
+    add_finding "MEDIUM" "DNS server to confirm" "${other_dns//$'\n'/, }" "Correct if it is the server of your own network."
+fi
+
+save_evidence "arp-table.txt" "ip neigh show || arp -an"
+save_evidence "routes.txt" "ip route show || route -n"
+
+save_evidence "iptables.txt" "iptables -L -n -v"
+save_evidence "nftables.txt" "nft list ruleset"
+if ! grep -qiE 'drop|reject' "${EVIDENCE_DIR}/iptables.txt" "${EVIDENCE_DIR}/nftables.txt"; then
+    add_finding "HIGH" "No firewall rule refuses anything" "Neither iptables nor nftables has a DROP or REJECT rule" "Refuse what is not needed. A firewall in front of the machine is not seen from here."
+fi
+
+save_evidence "interfaces.txt" "ip addr show"
+promisc=$(ip link show 2>/dev/null | grep "PROMISC")
+if [[ -n "$promisc" ]]; then
+    add_finding "HIGH" "A network card listens to all traffic" "$promisc" "Packet capture and virtual machines do this. So does a sniffer."
+fi
+
+log_pass "Network done"
+fi
+
+# ---------------------------------------------------------------- 2. processes and memory, gone when a program ends
 
 if $RUN_VOLATILE; then
 section "Processes and memory"
@@ -226,7 +267,7 @@ fi
 log_pass "Processes and memory done"
 fi
 
-# ---------------------------------------------------------------- 2. what brings an intruder back
+# ---------------------------------------------------------------- 3. what brings an intruder back
 
 if $RUN_PERSISTENCE; then
 section "Persistence"
@@ -281,7 +322,7 @@ save_evidence "at-jobs.txt" "atq; ls -la /var/spool/at/"
 log_pass "Persistence done"
 fi
 
-# ---------------------------------------------------------------- 3. malware
+# ---------------------------------------------------------------- 4. malware
 
 if $RUN_MALWARE; then
 section "Malware"
@@ -350,7 +391,7 @@ fi
 log_pass "Malware done"
 fi
 
-# ---------------------------------------------------------------- 4. accounts
+# ---------------------------------------------------------------- 5. accounts
 
 if $RUN_USERS; then
 section "Accounts"
@@ -394,46 +435,6 @@ log_data "SSH sign-ins in the log: ${ssh_accepted} accepted, ${ssh_failed} faile
 save_evidence "recent-users.txt" "cat ${SIGNIN_LOGS[*]} | grep -E 'useradd|adduser|new user' | tail -20"
 
 log_pass "Accounts done"
-fi
-
-# ---------------------------------------------------------------- 5. network
-
-if $RUN_NETWORK; then
-section "Network"
-
-save_evidence "netstat-all.txt" "ss -tulnap || netstat -tulnap"
-save_evidence "netstat-established.txt" "ss -tnap state established"
-log_data "Ports listening: $(ss -tln 2>/dev/null | awk 'NR > 1' | wc -l)"
-
-# With a state filter ss leaves out the state column, so the other end is column 4.
-save_evidence "outbound-connections.txt" "ss -tn state established | awk 'NR > 1 {print \$4}' | sort -u"
-odd_ports=$(ss -tnp state established 2>/dev/null | awk 'NR > 1 {print $3 " to " $4 " " $5}' | grep -E ':(4444|5555|6666|1337|31337|8888|9999)( |$)' | head -10)
-if [[ -n "$odd_ports" ]]; then
-    add_finding "CRITICAL" "A connection on a port attack tools use" "$odd_ports" "Find the program behind it. These ports are common defaults of attack tools, and a few honest services use them too."
-fi
-
-save_evidence "dns-config.txt" "cat /etc/resolv.conf; echo ---; cat /etc/hosts"
-other_dns=$(grep "^nameserver" /etc/resolv.conf 2>/dev/null | grep -vE '127\.|8\.8\.|1\.1\.|9\.9\.' | head -5)
-if [[ -n "$other_dns" ]]; then
-    add_finding "MEDIUM" "DNS server to confirm" "${other_dns//$'\n'/, }" "Correct if it is the server of your own network."
-fi
-
-save_evidence "arp-table.txt" "ip neigh show || arp -an"
-save_evidence "routes.txt" "ip route show || route -n"
-
-save_evidence "iptables.txt" "iptables -L -n -v"
-save_evidence "nftables.txt" "nft list ruleset"
-if ! grep -qiE 'drop|reject' "${EVIDENCE_DIR}/iptables.txt" "${EVIDENCE_DIR}/nftables.txt"; then
-    add_finding "HIGH" "No firewall rule refuses anything" "Neither iptables nor nftables has a DROP or REJECT rule" "Refuse what is not needed. A firewall in front of the machine is not seen from here."
-fi
-
-save_evidence "interfaces.txt" "ip addr show"
-promisc=$(ip link show 2>/dev/null | grep "PROMISC")
-if [[ -n "$promisc" ]]; then
-    add_finding "HIGH" "A network card listens to all traffic" "$promisc" "Packet capture and virtual machines do this. So does a sniffer."
-fi
-
-log_pass "Network done"
 fi
 
 # ---------------------------------------------------------------- 6. logs
@@ -486,8 +487,9 @@ section "Indicators"
 PRIVATE='^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|127\.|0\.)'
 IPV4='[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'
 
-save_evidence "ioc-ips.txt" "ss -tn state established | awk 'NR > 1 {print \$4}' | grep -oE '$IPV4' | grep -vE '$PRIVATE' | sort -u"
-log_data "Outside addresses connected now: $(wc -l < "${EVIDENCE_DIR}/ioc-ips.txt")"
+# with the connections saved at the start, which may have closed since
+save_evidence "ioc-ips.txt" "{ cat \"\$EVIDENCE_DIR/outbound-connections.txt\"; ss -tn state established | awk 'NR > 1 {print \$4}'; } | grep -oE '$IPV4' | grep -vE '$PRIVATE' | sort -u"
+log_data "Outside addresses it was connected to: $(wc -l < "${EVIDENCE_DIR}/ioc-ips.txt")"
 save_evidence "ioc-ips-logs.txt" "grep -hoE '$IPV4' /var/log/auth.log /var/log/secure /var/log/syslog /var/log/messages | grep -vE '$PRIVATE' | sort | uniq -c | sort -rn | head -50"
 save_evidence "ioc-domains.txt" "grep -hoE '[a-zA-Z0-9][-a-zA-Z0-9]*\\.[a-zA-Z]{2,}' /var/log/syslog /var/log/messages | sort -u | head -200"
 save_evidence "ioc-urls.txt" "grep -rhoE --exclude-dir=${CASE_NAME} 'https?://[^ \"<>]+' /var/log/syslog /var/log/messages /var/log/auth.log /tmp /var/tmp | sort -u | head -100"
