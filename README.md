@@ -87,7 +87,7 @@ What changed in each version is in [CHANGELOG.md](CHANGELOG.md). To add a check,
 
 ShadowPulse is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a new way of staying on a machine appears, a check for it goes into the script, and the place it uses goes into the chapter’s account of eradication. It adds:
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). A new way of staying on a machine adds a check to the script, and a hiding place to what the book says about eradication. It adds:
 
 - What to take from a Linux machine in the first hour, in the order in which it disappears (chapter 19, Security Operations, Threat Intelligence and Incident Response)
 - Chain of custody in practice: a hash taken as each file is collected, and checked later (chapter 19, Security Operations, Threat Intelligence and Incident Response)
@@ -103,13 +103,13 @@ The [About page](https://siteq8.github.io/ShadowPulse/about/) shows where each o
 
 <a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-&rlm;ShadowPulse ملف Bash واحد لأول فحص على جهاز لينكس بعد الحادثة، يحفظ ما يزول أولا ويبحث عن آثار المهاجم، ثم يكتب تقريرا ومعه بصمة كل ملف جمعه.
+&rlm;ShadowPulse ملف Bash واحد لأول فحص على جهاز لينكس بعد الحادثة، يحفظ ما يزول أولا ويبحث عن آثار المهاجم، ثم يكتب تقريرا فيه بصمة كل ملف جمعه.
 
 أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
 
 تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-حين تظهر حيلة جديدة للبقاء في الجهاز يضاف فحصها إلى الأداة، ثم يضاف موضعها إلى شرح الاستئصال في فصل الحوادث.
+الحيلة الجديدة للبقاء في الجهاز يضاف فحصها إلى الأداة، وموضعها إلى كلام الكتاب عن الاستئصال.
 
 - المواضع التي يعود منها المهاجم إلى الجهاز، من المهام المجدولة إلى مفاتيح SSH (الفصل 8، أمن الأنظمة ونقاط النهاية)
 - ما يجمع من جهاز لينكس في الساعة الأولى، مرتبا بسرعة زواله من الاتصالات إلى الملفات (الفصل 15، الاستجابة للحوادث والتحقيق الرقمي)
