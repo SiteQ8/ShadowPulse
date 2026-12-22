@@ -1,19 +1,25 @@
 # Changelog
 
-## [1.0.0] - 2026-03-09
+## 1.0.1, 22 December 2026
 
-### Added
-- 8 forensic investigation modules (739 lines Bash)
-- Module 1: Volatile data (processes, FDs, modules, mounts, env secrets)
-- Module 2: Persistence (cron, systemd, init, shell profiles, SSH, LD_PRELOAD)
-- Module 3: Malware (webshells 14 sigs, crypto miners, reverse shells, rootkits, SUID, package integrity)
-- Module 4: Users (UID 0, passwordless, sudoers, login history, SSH activity)
-- Module 5: Network (connections, C2 ports, DNS, ARP, firewall, promiscuous)
-- Module 6: Logs (collection, tampering, brute force, privilege escalation)
-- Module 7: IOC extraction (IPs, domains, URLs, hashes, suspicious history)
-- Module 8: Timeline (file mods, auth events, packages, logins)
-- SHA-256 chain of custody for all evidence
-- HTML forensic report with severity scoring
-- Modular execution (--volatile, --malware, etc.)
-- Custom output directory (--output)
-- Professional GUI documentation page
+Fixed
+
+- The script stopped half way when a command was missing or a search found nothing. It now runs to the end.
+- A running miner was never reported.
+- Failed sign ins were counted wrongly when only one of auth.log and secure existed, so password guessing was not reported.
+- The outside address of a connection was read from the wrong column.
+- The default .bashrc of Debian and Ubuntu was reported as a backdoor, a locked account as an account without a password, and a commented PermitRootLogin line as an active one.
+- An rsync job in cron was taken for netcat.
+- Names of files found on the machine no longer reach eval, the terminal or the report as they are.
+
+Changed
+
+- Only root can read the case folder.
+- The hashes hold paths inside the case folder, so they can be checked after it is copied.
+- `--quiet` leaves only the findings and the summary.
+- The report is light, plain and fit to print.
+
+## 1.0.0, 9 March 2026
+
+- Eight parts: volatile data, persistence, malware, accounts, network, logs, indicators and timeline.
+- A SHA-256 for every evidence file and an HTML report.

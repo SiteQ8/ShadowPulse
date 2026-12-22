@@ -1,11 +1,7 @@
-# Security Policy
+# Security
 
-## Reporting Vulnerabilities
+To report a weakness in ShadowPulse, write to Site@hotmail.com with ShadowPulse in the subject, or use the Security tab of this repository. Please do not open a public issue for it.
 
-Email **Site@hotmail.com** with subject: `[ShadowPulse Security] Description`
+The script runs as root on a machine that may be hostile, so a file name or a log line that makes it run something, or that reaches the report unescaped, is the kind of report we want most.
 
-Response: Acknowledgment 48h, status 7d, resolution 30d.
-
-## Responsible Use
-
-ShadowPulse is for authorized incident response only. Only run on systems you own or have explicit written authorization to investigate.
+Use the script on systems you own, or with the written permission of their owner.
