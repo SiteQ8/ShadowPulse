@@ -1,199 +1,286 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>ShadowPulse — Linux Threat Hunting & Incident Response</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%2300d4ff'/><text x='8' y='12' text-anchor='middle' font-size='9' fill='%23050810' font-weight='bold'>SP</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShadowPulse, a first look at a Linux machine after an incident</title>
+<meta name="description" content="One Bash script for the first look at a Linux machine after an incident. It saves what disappears first, runs 29 checks for traces of an intruder and writes a report with a SHA-256 for every file.">
+<meta name="author" content="Ali AlEnezi">
+<meta name="theme-color" content="#231942">
+<link rel="canonical" href="https://siteq8.github.io/ShadowPulse/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ShadowPulse">
+<meta property="og:description" content="One Bash script for the first look at a Linux machine after an incident.">
+<meta property="og:url" content="https://siteq8.github.io/ShadowPulse/">
+<link rel="icon" type="image/svg+xml" href="about/mark.svg">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#050810;--bg2:#0a1018;--surface:#0e1624;--text:#c8d6e5;--text2:#7a8ea0;--text3:#3e5068;--cyan:#00d4ff;--red:#ff4757;--amber:#f0a500;--green:#2ed573;--border:#152035;--mono:'JetBrains Mono',monospace;--sans:'Inter',system-ui,sans-serif}
-body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh}
-body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,212,255,0.006) 2px,rgba(0,212,255,0.006) 4px);pointer-events:none;z-index:9999}
-.container{max-width:1100px;margin:0 auto;padding:0 20px}
-.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 24px;display:flex;align-items:center;justify-content:space-between}
-.topbar-brand{font-family:var(--mono);font-size:0.92rem;font-weight:700;color:var(--cyan)}
-.topbar-brand span{color:var(--text3);font-weight:400;font-size:0.7rem;margin-left:6px}
-.topbar-links{display:flex;gap:16px;font-size:0.75rem}
-.topbar-links a{color:var(--text2);text-decoration:none}.topbar-links a:hover{color:var(--cyan)}
-.hero{padding:56px 0 40px;text-align:center;border-bottom:1px solid var(--border);position:relative}
-.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,#00d4ff05 0%,transparent 55%);pointer-events:none}
-.hero h1{font-family:var(--mono);font-size:2.6rem;font-weight:700;color:var(--cyan);letter-spacing:-1.5px;margin-bottom:8px}
-.hero-sub{font-size:0.95rem;color:var(--text2);max-width:640px;margin:0 auto 12px;line-height:1.7}
-.hero-why{font-size:0.82rem;color:var(--text3);max-width:580px;margin:0 auto 24px;line-height:1.6}
-.hero-tags{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:24px}
-.htag{padding:4px 11px;border-radius:4px;font-family:var(--mono);font-size:0.64rem;font-weight:600;color:var(--cyan);border:1px solid #00d4ff22;background:#00d4ff06}
-.hero-actions{display:flex;gap:10px;justify-content:center}
-.btn{padding:10px 24px;border-radius:6px;font-family:var(--mono);font-size:0.82rem;font-weight:600;cursor:pointer;text-decoration:none;border:none;transition:all .12s}
-.btn-p{background:var(--cyan);color:#050810}.btn-p:hover{background:#40e0ff}
-.btn-s{background:transparent;border:1px solid var(--border);color:var(--text2)}.btn-s:hover{border-color:var(--cyan);color:var(--cyan)}
-.demo-note{max-width:760px;margin:40px auto -28px;padding:0 4px;font-size:.78rem;line-height:1.5;color:var(--text2)}.demo-note b{color:var(--text)}
-.terminal{background:#020408;border:1px solid var(--border);border-radius:10px;overflow:hidden;max-width:760px;margin:40px auto;box-shadow:0 8px 40px rgba(0,0,0,0.5)}
-.term-bar{background:var(--bg2);padding:8px 14px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border)}
-.dot{width:10px;height:10px;border-radius:50%}
-.term-body{padding:16px;font-family:var(--mono);font-size:0.68rem;line-height:1.85;color:var(--text2);overflow-x:auto;white-space:pre}
-.tc{color:var(--cyan)}.tg{color:var(--green)}.tr{color:var(--red)}.tw{color:var(--amber)}.tb{color:var(--text);font-weight:600}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:40px 0 0}
-@media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
-.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:22px 16px;text-align:center}
-.stat-n{font-family:var(--mono);font-size:1.8rem;font-weight:700;color:var(--cyan)}
-.stat-l{font-size:0.68rem;color:var(--text3);margin-top:4px;text-transform:uppercase;letter-spacing:0.5px}
-.section{padding:44px 0;border-bottom:1px solid var(--border)}
-.section:last-of-type{border-bottom:none}
-.sec-l{font-family:var(--mono);font-size:0.66rem;font-weight:600;color:var(--cyan);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px}
-.sec-t{font-size:1.2rem;font-weight:600;margin-bottom:6px}
-.sec-d{font-size:0.85rem;color:var(--text2);line-height:1.7;max-width:640px;margin-bottom:24px}
-.mod-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-@media(max-width:700px){.mod-grid{grid-template-columns:1fr}}
-.mod{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;gap:12px;transition:border-color .12s}
-.mod:hover{border-color:var(--cyan)}
-.mod-n{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:0.72rem;font-weight:700;flex-shrink:0;background:#00d4ff10;color:var(--cyan);border:1px solid #00d4ff20}
-.mod-c{flex:1}.mod-name{font-weight:600;font-size:0.86rem;margin-bottom:3px}
-.mod-desc{font-size:0.74rem;color:var(--text2);line-height:1.55}
-.mod-tech{font-family:var(--mono);font-size:0.6rem;color:var(--text3);margin-top:6px}
-.code{background:#020408;border:1px solid var(--border);border-radius:10px;padding:20px;font-family:var(--mono);font-size:0.74rem;color:var(--text2);line-height:1.9;overflow-x:auto}
-.code .c{color:var(--text3)}.code .k{color:var(--cyan)}
-.arch{font-family:var(--mono);font-size:0.7rem;line-height:1.7;color:var(--text2);background:#020408;border:1px solid var(--border);border-radius:10px;padding:20px;overflow-x:auto;white-space:pre}
-.arch .h{color:var(--cyan);font-weight:700}.arch .s{color:var(--text3)}
-.footer{text-align:center;padding:36px 16px;font-size:0.68rem;color:var(--text3);border-top:1px solid var(--border);font-family:var(--mono)}
-.footer a{color:var(--cyan);text-decoration:none}
+@font-face { font-family: 'Alexandria'; font-weight: 400; font-display: swap; src: url('about/fonts/alexandria-latin-400.woff2') format('woff2'); }
+@font-face { font-family: 'Alexandria'; font-weight: 600; font-display: swap; src: url('about/fonts/alexandria-latin-600.woff2') format('woff2'); }
+@font-face { font-family: 'Alexandria'; font-weight: 400; font-display: swap; src: url('about/fonts/alexandria-arabic-400.woff2') format('woff2'); unicode-range: U+0600-06FF; }
+:root {
+  --paper: #f8f6fb; --deep: #ece7f4; --ink: #1d1730; --soft: #585069; --line: #d9d3e3; --edge: #a79cb9;
+  --violet: #231942; --violet-soft: #cfc4e4; --on: #f8f6fb;
+  --bar-1: #cbbde2; --bar-2: #a894cb; --bar-3: #8169ac; --bar-4: #573f85; --bar-5: #231942;
+  --critical: #a01526; --high: #a34200; --medium: #755700;
+  --face: 'Alexandria', system-ui, sans-serif; --code: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+  --margin: clamp(20px, 4vw, 40px);
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); color-scheme: light; scroll-behavior: smooth; scroll-padding-top: 24px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.65 var(--face); }
+h1, h2, h3, p, ul, ol, dl, dd, pre, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3 { font-weight: 600; text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+h1 { font-size: clamp(2.125rem, 1.4rem + 2.6vw, 3.5rem); line-height: 1.18; letter-spacing: -.02em; color: var(--violet); }
+h2 { font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem); line-height: 1.3; }
+h3 { font-size: 1.0625rem; line-height: 1.5; }
+p { text-wrap: pretty; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--violet); text-decoration-thickness: 1px; text-underline-offset: .28em; }
+code, pre { font-family: var(--code); font-size: .9em; }
+button { font: inherit; }
+:focus-visible { outline: 3px solid var(--bar-3); outline-offset: 3px; }
+.wrap { width: min(1180px, 100% - 2 * var(--margin)); margin-inline: auto; }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 5; padding: 12px 16px; background: var(--violet); color: var(--on); }
+.skip:focus { top: 12px; }
+.lead { margin-top: 20px; max-width: 32em; font-size: clamp(1.0625rem, 1rem + .4vw, 1.25rem); }
+.intro { margin-top: 12px; max-width: 64ch; color: var(--soft); }
+
+.top { background: var(--violet); color: var(--on); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; min-height: 76px; padding-block: 12px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--on); font-weight: 600; font-size: 1.0625rem; text-decoration: none; }
+.top nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.top nav > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--on); font-size: .9375rem; text-decoration: none; cursor: pointer; }
+.top nav > *:hover { text-decoration: underline; text-underline-offset: .28em; }
+.top :focus-visible { outline-color: var(--violet-soft); }
+
+.head { padding-block: clamp(40px, 6vw, 80px); }
+.head .wrap { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 40px clamp(32px, 5vw, 72px); align-items: center; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 32px; }
+.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 24px; background: var(--violet); color: var(--on); font-weight: 600; text-decoration: none; }
+.btn:active { opacity: .85; }
+.text { display: inline-flex; align-items: center; min-height: 44px; }
+.shot img { width: 100%; border: 1px solid var(--edge); }
+.shot figcaption { margin-top: 12px; font-size: .9375rem; color: var(--soft); }
+
+.part { padding-block: clamp(56px, 7vw, 88px); border-top: 1px solid var(--line); }
+.tinted { background: var(--deep); }
+
+.fade { display: grid; gap: 0; margin-top: 36px; }
+.fade li { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 4px 32px; align-items: center; padding-block: 14px; border-top: 1px solid var(--line); }
+.fade li:last-child { border-bottom: 1px solid var(--line); }
+.fade b { font-weight: 600; }
+.fade code { display: block; color: var(--soft); }
+.fade .life { display: grid; grid-template-columns: var(--w) minmax(0, 1fr); gap: 16px; align-items: center; }
+.fade i { height: 22px; background: var(--c); }
+.fade .life span { font-size: .9375rem; }
+.first { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(32px, 5vw, 72px); align-items: center; margin-top: 32px; }
+
+pre { padding: 20px 24px; background: var(--violet); color: var(--on); line-height: 1.75; overflow-x: auto; }
+pre i { font-style: normal; color: var(--violet-soft); }
+pre b { font-weight: 400; white-space: nowrap; }
+
+.checks { width: 100%; margin-top: 36px; border-collapse: collapse; }
+.checks th, .checks td { padding: 20px 32px 20px 0; border-top: 1px solid var(--line); text-align: start; vertical-align: top; }
+.checks thead th { padding-block: 0 12px; border: 0; font-weight: 400; font-size: .9375rem; color: var(--soft); }
+.checks tbody tr:last-child > * { border-bottom: 1px solid var(--line); }
+.checks tbody th { width: 22%; font-weight: 600; font-size: 1.0625rem; }
+.checks tbody th code { display: block; font-weight: 400; color: var(--soft); }
+.checks td:nth-child(2) { width: 32%; }
+.checks td:last-child { padding-inline-end: 0; }
+.checks dl { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 6px 12px; }
+.checks dt { font-weight: 600; }
+.critical { color: var(--critical); } .high { color: var(--high); } .medium { color: var(--medium); }
+
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(32px, 5vw, 72px); }
+.gets { margin-top: 24px; }
+.gets div { padding-block: 14px; border-top: 1px solid var(--line); }
+.gets dt { font-weight: 600; }
+.warn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(32px, 5vw, 72px); margin-top: 36px; }
+.warn p { margin-top: 4px; }
+.steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 32px; }
+.steps pre, .intro + pre { margin-top: 12px; }
+.pair .intro + pre { margin-top: 20px; }
+
+footer { padding-block: 40px; background: var(--violet); color: var(--violet-soft); }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; }
+footer a { color: var(--on); }
+
+@media (max-width: 900px) {
+  .head .wrap, .pair, .first { grid-template-columns: minmax(0, 1fr); }
+  .checks thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .checks, .checks tbody { display: block; }
+  .checks tr { display: grid; gap: 12px; padding-block: 24px; border-top: 1px solid var(--line); }
+  .checks tr:last-child { border-bottom: 1px solid var(--line); }
+  .checks th, .checks td, .checks tbody th, .checks td:nth-child(2), .checks tbody tr:last-child > * { width: auto; padding: 0; border: 0; }
+}
+@media (max-width: 640px) {
+  .top nav { gap: 0 18px; }
+  .fade li { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .fade .life { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .fade i { width: var(--w); }
+  .warn { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  pre { padding: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
+<meta property="og:image" content="https://siteq8.github.io/ShadowPulse/about/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="about/guide.css">
 </head>
 <body>
-<div class="topbar"><div class="topbar-brand">ShadowPulse <span>v1.0</span></div><div class="topbar-links"><a href="https://github.com/SiteQ8/ShadowPulse">Source</a><a href="https://github.com/SiteQ8/ShadowPulse/issues">Issues</a><a href="https://github.com/SiteQ8/ShadowPulse/discussions">Discuss</a></div></div>
-<div class="container">
-<div class="hero">
-    <h1>ShadowPulse</h1>
-    <div class="hero-sub">Linux Threat Hunting and Incident Response Toolkit. Automated evidence collection, malware detection, persistence hunting, IOC extraction, and forensic reporting.</div>
-    <div class="hero-why">When a breach happens, the first 30 minutes determine everything. ShadowPulse gives incident responders a production-ready toolkit that deploys in seconds and covers the entire forensic lifecycle — from volatile data capture to chain-of-custody reporting.</div>
-    <div class="hero-tags">
-        <span class="htag">Evidence Collection</span><span class="htag">Malware Detection</span><span class="htag">Persistence Hunting</span>
-        <span class="htag">IOC Extraction</span><span class="htag">Webshell Scanner</span><span class="htag">Rootkit Checks</span>
-        <span class="htag">Timeline Reconstruction</span><span class="htag">Chain of Custody</span><span class="htag">HTML Reports</span>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="about/mark.svg" width="44" height="44" alt=""><span>ShadowPulse</span></a>
+    <nav aria-label="Page">
+      <a href="#checks">The checks</a>
+      <a href="#run">Run it</a>
+      <a class="sq-l" href="about/"><span data-l="ar" lang="ar">عن الأداة</span><span data-l="en" lang="en">About</span></a>
+      <a href="https://github.com/SiteQ8/ShadowPulse">GitHub</a>
+      <button type="button" class="sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <section class="head">
+    <div class="wrap">
+      <div>
+        <h1>A first look at a Linux machine after an incident</h1>
+        <p class="lead">One Bash script. It saves what disappears first, runs 29 checks for traces of an intruder, and writes a report with a SHA-256 for every file it kept.</p>
+        <p class="actions"><a class="btn" href="#run">How to run it</a> <a class="text" href="https://raw.githubusercontent.com/SiteQ8/ShadowPulse/main/shadowpulse.sh">Download shadowpulse.sh</a></p>
+      </div>
+      <figure class="shot" id="report">
+        <img src="report.webp" width="1200" height="900" alt="A report on the machine web-prod-01: 12 findings, first among them a suspicious cron job, a possible webshell and a second root account, each with what to do about it">
+        <figcaption>The report of a run on a machine prepared for this page. Its name, its addresses and its files are made up.</figcaption>
+      </figure>
     </div>
-    <div class="hero-actions">
-        <a class="btn btn-p" href="https://github.com/SiteQ8/ShadowPulse">View Repository</a>
-        <a class="btn btn-s" href="https://raw.githubusercontent.com/SiteQ8/ShadowPulse/main/shadowpulse.sh">Download Script</a>
+  </section>
+
+  <section class="part tinted" id="first">
+    <div class="wrap">
+      <h2>Take what disappears first</h2>
+      <p class="intro">How long each trace lasts, and the part of the script that saves it. The lengths are an order, not a measure.</p>
+      <ul class="fade">
+        <li><div><b>Connections</b><code>--network</code></div><div class="life" style="--w:5%;--c:var(--bar-1)"><i></i><span>Gone when they close</span></div></li>
+        <li><div><b>Processes and open files</b><code>--volatile</code></div><div class="life" style="--w:12%;--c:var(--bar-2)"><i></i><span>Gone when the program ends</span></div></li>
+        <li><div><b>Files in /dev/shm</b><code>--malware</code></div><div class="life" style="--w:24%;--c:var(--bar-3)"><i></i><span>Gone at the next restart</span></div></li>
+        <li><div><b>Logs</b><code>--logs</code></div><div class="life" style="--w:44%;--c:var(--bar-4)"><i></i><span>Gone when they rotate</span></div></li>
+        <li><div><b>Cron jobs, services and accounts</b><code>--persistence --users</code></div><div class="life" style="--w:66%;--c:var(--bar-5)"><i></i><span>Stay until someone removes them</span></div></li>
+      </ul>
+      <div class="first">
+        <p>A full run searches the whole disk, and that takes minutes. When time is short, save the first two and come back for the rest.</p>
+        <pre>sudo ./shadowpulse.sh <b>--volatile</b> <b>--network</b></pre>
+      </div>
     </div>
-</div>
+  </section>
 
-<p class="demo-note"><b>Demo data:</b> the results shown here are hardcoded samples that only show how the tool works. Every host, domain and organisation in them is fictional.</p>
-<div class="terminal">
-    <div class="term-bar"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div><span style="font-family:var(--mono);font-size:0.64rem;color:var(--text3);margin-left:8px">root@incident:~#</span></div>
-    <div class="term-body"><span class="tc">$</span> <span class="tb">sudo ./shadowpulse.sh</span>
-
-<span class="tc">   _____ __              __                ____        __</span>
-<span class="tc">  / ___// /_  ____ _____/ /___ _      __  / __ \__  __/ /_____ ___</span>
-<span class="tc">  \__ \/ __ \/ __  / __  / __ \ | /| / / / /_/ / / / / / ___/ _ \</span>
-<span class="tc"> ___/ / / / / /_/ / /_/ / /_/ / |/ |/ / / ____/ /_/ / (__  )  __/</span>
-<span class="tc">/____/_/ /_/\__,_/\__,_/\____/|__/|__/ /_/    \__,_/_/____/\___/</span>
-
-  <span class="tc">[INFO]</span>  Case directory: /var/shadowpulse/case-20260309-143022
-  <span class="tg">[PASS]</span>  System: web-prod-01 (5.15.0-92-generic)
-
-<span class="tb">═══ MODULE 1: VOLATILE DATA COLLECTION ═══</span>
-  <span class="tb">[DATA]</span>  Process tree captured (247 processes)
-  <span class="tr">[ALERT]</span> <span class="tr">[HIGH] Deleted files still open — 3 deleted files held open</span>
-  <span class="tg">[PASS]</span>  Volatile data collection complete
-
-<span class="tb">═══ MODULE 2: PERSISTENCE MECHANISM HUNTING ═══</span>
-  <span class="tr">[ALERT]</span> <span class="tr">[CRITICAL] Suspicious cron job — contains curl|bash indicators</span>
-  <span class="tr">[ALERT]</span> <span class="tr">[CRITICAL] Backdoor in shell profile — .bashrc injection</span>
-  <span class="tb">[DATA]</span>  SSH authorized_keys: 4 keys found
-
-<span class="tb">═══ MODULE 3: MALWARE & WEBSHELL DETECTION ═══</span>
-  <span class="tr">[ALERT]</span> <span class="tr">[CRITICAL] Potential webshells detected — 2 files match signatures</span>
-  <span class="tr">[ALERT]</span> <span class="tr">[HIGH] Recently modified system binaries — 3 binaries changed</span>
-  <span class="tg">[PASS]</span>  No crypto miners detected
-
-<span class="tb">═══ MODULE 7: IOC EXTRACTION ═══</span>
-  <span class="tb">[DATA]</span>  External IPs (active connections): 12
-  <span class="tr">[ALERT]</span> <span class="tr">[HIGH] Suspicious commands in shell history — 7 patterns found</span>
-
-<span class="tb">════════════════════════════════════════════════════════════</span>
-  ShadowPulse Investigation Complete
-  Hostname:      web-prod-01
-  Modules:       8
-  Findings:      14
-    Critical:    <span class="tr">3</span>
-    High:        <span class="tr">5</span>
-    Medium:      <span class="tw">4</span>
-    Low:         <span class="tg">2</span>
-  Evidence:      /var/shadowpulse/case-20260309-143022/evidence/
-  Report:        /var/shadowpulse/case-20260309-143022/report.html
-<span class="tb">════════════════════════════════════════════════════════════</span></div>
-</div>
-
-<div class="stats">
-    <div class="stat"><div class="stat-n">8</div><div class="stat-l">Forensic Modules</div></div>
-    <div class="stat"><div class="stat-n">50+</div><div class="stat-l">Evidence Artifacts</div></div>
-    <div class="stat"><div class="stat-n">30+</div><div class="stat-l">Detection Signatures</div></div>
-    <div class="stat"><div class="stat-n">0</div><div class="stat-l">Dependencies</div></div>
-</div>
-
-<div class="section">
-    <div class="sec-l">Forensic Modules</div>
-    <div class="sec-t">8 modules covering the entire incident response lifecycle</div>
-    <div class="sec-d">Each module collects evidence, detects anomalies, and generates findings with severity classification and remediation guidance. All evidence is SHA-256 hashed for chain-of-custody preservation.</div>
-    <div class="mod-grid">
-        <div class="mod"><div class="mod-n">01</div><div class="mod-c"><div class="mod-name">Volatile Data Collection</div><div class="mod-desc">Process trees, open file descriptors, deleted-but-open files, kernel modules, memory maps, mount points, environment variables with secret detection.</div><div class="mod-tech">ps auxwwf | lsof | /proc/maps | lsmod | mount</div></div></div>
-        <div class="mod"><div class="mod-n">02</div><div class="mod-c"><div class="mod-name">Persistence Hunting</div><div class="mod-desc">Cron jobs (system + user), systemd services and timers, init scripts, rc.local, shell profiles (.bashrc, .profile), SSH authorized_keys, LD_PRELOAD, at jobs.</div><div class="mod-tech">crontab | systemctl | /etc/init.d | .bashrc | authorized_keys</div></div></div>
-        <div class="mod"><div class="mod-n">03</div><div class="mod-c"><div class="mod-name">Malware and Webshell Detection</div><div class="mod-desc">Hidden files in /tmp and /dev/shm, SUID binary audit, webshell signature scanning (14 patterns), crypto miner detection, reverse shell detection, rootkit checks, package integrity verification.</div><div class="mod-tech">find | grep signatures | rpm -Va | dpkg --verify</div></div></div>
-        <div class="mod"><div class="mod-n">04</div><div class="mod-c"><div class="mod-name">User and Authentication Analysis</div><div class="mod-desc">UID 0 account audit, passwordless accounts, sudoers NOPASSWD review, login history (success + failed), SSH activity analysis, recently created users.</div><div class="mod-tech">/etc/passwd | /etc/shadow | sudoers | last | lastb</div></div></div>
-        <div class="mod"><div class="mod-n">05</div><div class="mod-c"><div class="mod-name">Network Forensics</div><div class="mod-desc">Active connections with process mapping, suspicious C2 port detection (4444, 5555, 1337), DNS configuration audit, ARP table, routing, firewall rules, promiscuous mode detection.</div><div class="mod-tech">ss -tulnap | ip neigh | iptables | nftables | ip link</div></div></div>
-        <div class="mod"><div class="mod-n">06</div><div class="mod-c"><div class="mod-name">Log Analysis</div><div class="mod-desc">Collection of auth, syslog, kernel, web server logs. Log tampering detection (empty/truncated files). Brute force indicators, privilege escalation attempts, audit log analysis.</div><div class="mod-tech">/var/log/* | ausearch | grep patterns</div></div></div>
-        <div class="mod"><div class="mod-n">07</div><div class="mod-c"><div class="mod-name">IOC Extraction</div><div class="mod-desc">External IP addresses (connections + logs), domain extraction, URL harvesting, file hashes (SHA-256) of suspicious binaries, shell history analysis for attack commands.</div><div class="mod-tech">ss | grep -oE | sha256sum | history analysis</div></div></div>
-        <div class="mod"><div class="mod-n">08</div><div class="mod-c"><div class="mod-name">Timeline Reconstruction</div><div class="mod-desc">File modification timeline (72 hours), authentication event timeline, package installation history, login session timeline. Sorted chronologically for investigation.</div><div class="mod-tech">find -printf '%T+' | last | dpkg.log | rpm --last</div></div></div>
+  <section class="part" id="checks">
+    <div class="wrap">
+      <h2>What it keeps, and what it reports</h2>
+      <p class="intro">Eight parts. Run them all, or name the ones you want.</p>
+      <table class="checks">
+        <thead><tr><th scope="col">Part</th><th scope="col">What it keeps</th><th scope="col">What it reports</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Processes and memory<code>--volatile</code></th><td>The process tree, open files, kernel modules, a summary of memory maps, mounts and the environment of the shell</td><td><dl><dt class="high">High</dt><dd>A deleted file that is still open. A password or key in the environment</dd><dt class="medium">Medium</dt><dd>A kernel module without a signature. More than 20 processes under PID 1</dd></dl></td></tr>
+          <tr><th scope="row">Persistence<code>--persistence</code></th><td>Cron and at jobs, systemd units and timers, start scripts, shell profiles, SSH keys and settings</td><td><dl><dt class="critical">Critical</dt><dd>A cron job or a shell profile that downloads, decodes or opens a connection. A library in /etc/ld.so.preload</dd><dt class="high">High</dt><dd>Commands in rc.local. Root may sign in over SSH</dd><dt class="medium">Medium</dt><dd>A service file changed in the last 7 days</dd></dl></td></tr>
+          <tr><th scope="row">Malware<code>--malware</code></th><td>SUID files, hidden files, changes in the system folders, the check of installed packages</td><td><dl><dt class="critical">Critical</dt><dd>One of 18 webshell patterns in the web folders. A miner or a reverse shell among the processes</dd><dt class="high">High</dt><dd>A hidden file in /tmp and five other folders. A SUID program in an unusual place. A system program changed in the last day</dd><dt class="medium">Medium</dt><dd>A program that every user can change</dd></dl></td></tr>
+          <tr><th scope="row">Accounts<code>--users</code></th><td>Accounts, groups, sudo rules, sign ins and failed sign ins</td><td><dl><dt class="critical">Critical</dt><dd>A second account with user number 0</dd><dt class="high">High</dt><dd>An account without a password. More than 50 failed sign ins</dd><dt class="medium">Medium</dt><dd>A sudo rule that asks for no password</dd></dl></td></tr>
+          <tr><th scope="row">Network<code>--network</code></th><td>Connections with the program behind each, DNS, ARP, routes, firewall rules</td><td><dl><dt class="critical">Critical</dt><dd>A connection on port 1337, 4444, 5555, 6666, 8888, 9999 or 31337</dd><dt class="high">High</dt><dd>No firewall rule that refuses anything. A network card that listens to all traffic</dd><dt class="medium">Medium</dt><dd>A DNS server you have to confirm</dd></dl></td></tr>
+          <tr><th scope="row">Logs<code>--logs</code></th><td>The last 2,000 lines of the system, sign in and web server logs, and today’s audit records</td><td><dl><dt class="critical">Critical</dt><dd>A log with nothing in it</dd><dt class="high">High</dt><dd>More than 100 failed passwords. More than 20 failed attempts to become root</dd></dl></td></tr>
+          <tr><th scope="row">Indicators<code>--ioc</code></th><td>Outside addresses, domains, links and hashes to search for on your other machines, and risky commands from the shell histories</td><td><dl><dt class="high">High</dt><dd>A download sent straight to a shell in a command history</dd></dl></td></tr>
+          <tr><th scope="row">Timeline<code>--timeline</code></th><td>Files changed in the last 72 hours, sign ins and installed packages, in order</td><td>It reports nothing. It is there to be read.</td></tr>
+        </tbody>
+      </table>
     </div>
-</div>
+  </section>
 
-<div class="section">
-    <div class="sec-l">Deployment</div>
-    <div class="sec-t">Deploys in seconds. No dependencies. No installation.</div>
-    <div class="code"><span class="c"># Deploy to a compromised system</span>
-<span class="k">curl -sO https://raw.githubusercontent.com/SiteQ8/ShadowPulse/main/shadowpulse.sh</span>
-<span class="k">chmod +x shadowpulse.sh</span>
-<span class="k">sudo ./shadowpulse.sh</span>
+  <section class="part tinted" id="case">
+    <div class="wrap pair">
+      <div>
+        <h2>The case folder</h2>
+        <dl class="gets">
+          <div><dt>evidence</dt><dd>About 60 text files, one for each thing it looked at</dd></div>
+          <div><dt>chain-of-custody.sha256</dt><dd>The hash of each file, taken as soon as it was written</dd></div>
+          <div><dt>report.html</dt><dd>The findings by level, each with what to do next</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h3>Check that nothing changed</h3>
+        <p class="intro">Copy the hashes to another place on the same day. Whoever can change the evidence can change them too.</p>
+        <pre>cd /var/shadowpulse/case-20261222-134258
+sha256sum -c chain-of-custody.sha256
+<i>evidence/processes-tree.txt: OK
+evidence/open-files.txt: OK
+evidence/cron-system.txt: OK</i></pre>
+      </div>
+    </div>
+  </section>
 
-<span class="c"># Run specific modules only</span>
-<span class="k">sudo ./shadowpulse.sh --volatile --malware --network</span>
+  <section class="part" id="before">
+    <div class="wrap">
+      <h2>Before you run it</h2>
+      <div class="warn">
+        <div><h3>It writes to the disk</h3><p>The case folder lands on the machine itself, unless you send it to another disk with --output. If the evidence may go to court, take an image of the disk and the memory first.</p></div>
+        <div><h3>It trusts the machine</h3><p>It uses the ps, ss and ls it finds there. A rootkit that lies to them lies to the script as well.</p></div>
+        <div><h3>A finding is a question</h3><p>Developer tools leave hidden files, updates change system programs, and your own DNS server has to be confirmed by you. Read the finding before you act on its level.</p></div>
+        <div><h3>It reads files, not the journal</h3><p>A machine that keeps its logs only in the systemd journal gives the log checks nothing to read.</p></div>
+        <div><h3>The folder holds secrets</h3><p>Sudo rules, shell histories and the environment are in it. Only root can open it, so keep it that way when you copy it.</p></div>
+        <div><h3>Ask first</h3><p>Use it on machines you own, or with the written permission of their owner.</p></div>
+      </div>
+    </div>
+  </section>
 
-<span class="c"># Hunt for persistence and lateral movement</span>
-<span class="k">sudo ./shadowpulse.sh --persistence --users --logs</span>
-
-<span class="c"># Extract IOCs for threat intel sharing</span>
-<span class="k">sudo ./shadowpulse.sh --ioc --timeline</span>
-
-<span class="c"># Custom output directory for case management</span>
-<span class="k">sudo ./shadowpulse.sh --output /cases/INC-2026-042</span></div>
-</div>
-
-<div class="section">
-    <div class="sec-l">Output</div>
-    <div class="sec-t">Forensic evidence package with chain of custody</div>
-    <div class="arch"><span class="h">/var/shadowpulse/case-20260309-143022/</span>
-<span class="s">├──</span> <span class="h">evidence/</span>                    <span class="s">Raw collected artifacts</span>
-<span class="s">│   ├──</span> processes-tree.txt         Process hierarchy snapshot
-<span class="s">│   ├──</span> open-files.txt             File descriptor listing
-<span class="s">│   ├──</span> deleted-files-open.txt     Deleted but open files
-<span class="s">│   ├──</span> kernel-modules.txt         Loaded kernel modules
-<span class="s">│   ├──</span> cron-system.txt            System cron jobs
-<span class="s">│   ├──</span> cron-users.txt             Per-user cron jobs
-<span class="s">│   ├──</span> systemd-services.txt       All systemd units
-<span class="s">│   ├──</span> ssh-authorized-keys.txt    SSH public keys
-<span class="s">│   ├──</span> webshells-*.txt            Detected webshell files
-<span class="s">│   ├──</span> suid-binaries.txt          SUID/SGID audit
-<span class="s">│   ├──</span> netstat-established.txt    Active connections
-<span class="s">│   ├──</span> ioc-ips.txt                External IP addresses
-<span class="s">│   ├──</span> ioc-hashes.txt             SHA-256 file hashes
-<span class="s">│   ├──</span> ioc-history.txt            Suspicious commands
-<span class="s">│   ├──</span> timeline-files.txt         File modification timeline
-<span class="s">│   └──</span> ... <span class="s">(50+ evidence files)</span>
-<span class="s">├──</span> <span class="h">chain-of-custody.sha256</span>      <span class="s">SHA-256 hashes of ALL evidence</span>
-<span class="s">└──</span> <span class="h">report.html</span>                  <span class="s">Visual forensic report</span></div>
-</div>
-</div>
-<div class="footer">ShadowPulse v1.0 — Linux Threat Hunting &amp; Incident Response<br>Made in Kuwait — MIT License | <a href="https://github.com/SiteQ8/ShadowPulse">GitHub</a> | <a href="https://github.com/SiteQ8">@SiteQ8</a> — Ali AlEnezi</div>
+  <section class="part tinted" id="run">
+    <div class="wrap">
+      <h2>Run it</h2>
+      <p class="intro">It needs Bash 4 or later and root. There is nothing to install: it uses the commands of the system and leaves out what is missing.</p>
+      <div class="steps">
+        <div><h3>Everything</h3><pre>curl -sO https://raw.githubusercontent.com/SiteQ8/ShadowPulse/main/shadowpulse.sh
+chmod +x shadowpulse.sh
+sudo ./shadowpulse.sh</pre></div>
+        <div><h3>Only some parts, with the case on another disk</h3><pre>sudo ./shadowpulse.sh <b>--malware</b> <b>--persistence</b> <b>--output</b> /mnt/case-disk</pre></div>
+        <div><h3>From another script</h3><pre>sudo ./shadowpulse.sh <b>--quiet</b> <b>--no-report</b>   <i># prints the findings and the summary only</i></pre></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap"><p>ShadowPulse, by Ali AlEnezi</p><p>MIT licence. <a href="https://github.com/SiteQ8/ShadowPulse">Code on GitHub</a></p></div>
+</footer>
+<!-- guide -->
+<dialog class="sq sq-notice" id="sq-notice" aria-labelledby="sq-nh" aria-describedby="sq-np">
+  <div class="sq-in">
+    <img src="about/mark.svg" width="52" height="52" alt="">
+    <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
+    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">ShadowPulse عمل مستقل لعلي العنزي، وهو يعمل بصلاحية الجذر ويكتب ما يجمعه على الجهاز نفسه، فلا تشغله إلا على جهاز تملكه أو معك إذن مكتوب بفحصه، وإذا كان الدليل سيعرض على القضاء فخذ نسخة كاملة من القرص أولا.</span><span data-l="en" lang="en" dir="ltr">ShadowPulse is independent work by Ali AlEnezi. It runs as root and writes what it collects on the machine itself, so use it only on machines you own or have written permission to examine. If the evidence may go to court, take a full image of the disk first.</span></p>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
+      <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>
+      <button type="button" class="sq-text" data-sq-lang><span data-l="ar" lang="ar" dir="rtl">English</span><span data-l="en" lang="en" dir="ltr">العربية</span></button>
+    </div>
+  </div>
+</dialog>
+<dialog class="sq sq-tour" id="sq-tour" aria-label="جولة في الأداة | A tour of the tool">
+  <div class="sq-ring" aria-hidden="true"></div>
+  <div class="sq-card">
+    <p class="sq-n"></p>
+    <div aria-live="polite">
+      <div class="sq-step" data-at="#report" hidden><h2><span data-l="ar" lang="ar" dir="rtl">التقرير</span><span data-l="en" lang="en" dir="ltr">The report</span></h2><p><span data-l="ar" lang="ar" dir="rtl">هذا ما تخرج به في النهاية، كل ملاحظة ومعها دليلها وما تفعله بعدها.</span><span data-l="en" lang="en" dir="ltr">This is what you end up with: each finding with its evidence and what to do next.</span></p></div>
+      <div class="sq-step" data-at="#first .fade" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما يزول أولا</span><span data-l="en" lang="en" dir="ltr">What disappears first</span></h2><p><span data-l="ar" lang="ar" dir="rtl">رتب عملك بهذا الترتيب، وأمام كل أثر الخيار الذي يحفظه.</span><span data-l="en" lang="en" dir="ltr">Work in this order. Beside each trace is the option that saves it.</span></p></div>
+      <div class="sq-step" data-at="#checks" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الأجزاء الثمانية</span><span data-l="en" lang="en" dir="ltr">The eight parts</span></h2><p><span data-l="ar" lang="ar" dir="rtl">اقرأ ما يحفظه كل جزء وما ينبه إليه قبل أن تختار منها.</span><span data-l="en" lang="en" dir="ltr">Read what each part keeps and what it reports, then choose.</span></p></div>
+      <div class="sq-step" data-at="#before" hidden><h2><span data-l="ar" lang="ar" dir="rtl">قبل التشغيل</span><span data-l="en" lang="en" dir="ltr">Before you run it</span></h2><p><span data-l="ar" lang="ar" dir="rtl">الأداة تكتب على القرص وتثق بأوامر الجهاز، فاعرف حدودها أولا.</span><span data-l="en" lang="en" dir="ltr">It writes to the disk and trusts the commands of the machine, so know its limits first.</span></p></div>
+      <div class="sq-step" data-at="#run" hidden><h2><span data-l="ar" lang="ar" dir="rtl">التشغيل</span><span data-l="en" lang="en" dir="ltr">Run it</span></h2><p><span data-l="ar" lang="ar" dir="rtl">انسخ الأوامر، وابدأ بالجزأين الأولين إذا ضاق الوقت.</span><span data-l="en" lang="en" dir="ltr">Copy the commands. When time is short, begin with the first two parts.</span></p></div>
+    </div>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-next><span class="more"><span data-l="ar" lang="ar" dir="rtl">التالي</span><span data-l="en" lang="en" dir="ltr">Next</span></span><span class="last"><span data-l="ar" lang="ar" dir="rtl">إنهاء</span><span data-l="en" lang="en" dir="ltr">Done</span></span></button>
+      <button type="button" class="sq-text" data-back><span data-l="ar" lang="ar" dir="rtl">السابق</span><span data-l="en" lang="en" dir="ltr">Back</span></button>
+      <button type="button" class="sq-text" data-end><span data-l="ar" lang="ar" dir="rtl">إنهاء الجولة</span><span data-l="en" lang="en" dir="ltr">End the tour</span></button>
+    </div>
+  </div>
+</dialog>
+<script src="about/guide.js" data-key="shadowpulse-notice" defer></script>
+<!-- /guide -->
 </body>
 </html>

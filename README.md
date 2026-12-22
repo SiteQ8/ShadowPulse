@@ -1,233 +1,127 @@
-<div align="center">
+<!-- logo -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
+    <img src="docs/about/logo.svg" height="84" alt="ShadowPulse">
+  </picture>
+</p>
+<!-- /logo -->
 
-<img src="docs/screenshots/banner.svg" width="100%" alt="ShadowPulse"/>
+# ShadowPulse
 
-<br>
+One Bash script for the first look at a Linux machine after an incident. It saves what disappears first, runs 29 checks for traces of an intruder, and writes a report with a SHA-256 for every file it kept.
 
-[![Version](https://img.shields.io/badge/version-1.0-00d4ff?style=flat-square)]()
-[![License](https://img.shields.io/badge/license-MIT-00d4ff?style=flat-square)](LICENSE)
-[![Bash](https://img.shields.io/badge/Bash-4.0+-00d4ff?style=flat-square&logo=gnubash&logoColor=white)]()
-[![Modules](https://img.shields.io/badge/modules-8-00d4ff?style=flat-square)]()
-[![Kuwait](https://img.shields.io/badge/Made_in-Kuwait-00d4ff?style=flat-square)]()
+![The report: a machine with 12 findings, each with its evidence and what to do](docs/report.webp)
 
-**Linux Threat Hunting and Incident Response Toolkit**
+*The report of a run on a machine prepared for this page. Its name, its addresses and its files are made up.*
 
-When a breach happens, the first 30 minutes determine everything.
+## Run it
 
-[Quick Start](#quick-start) · [Modules](#modules) · [Usage](#usage) · [Output](#output) · [Contributing](#contributing)
-
-</div>
-
----
-
-## Overview
-
-ShadowPulse automates the forensic investigation lifecycle on Linux systems. It collects volatile evidence, hunts for persistence mechanisms, detects malware and webshells, extracts IOCs, reconstructs event timelines, and generates chain-of-custody reports, all in a single execution.
-
-### What It Does
-
-- **Collects volatile evidence** before it disappears: processes, connections, memory maps, open files
-- **Hunts persistence**: cron, systemd, shell profiles, SSH keys, LD_PRELOAD, init scripts
-- **Detects malware**: webshell signatures (14 patterns), crypto miners, reverse shells, rootkit indicators
-- **Audits users**: UID 0 accounts, passwordless users, NOPASSWD sudo, failed logins, SSH activity
-- **Analyzes networks**: active connections, C2 port detection, DNS, ARP, firewall, promiscuous mode
-- **Inspects logs**: brute force indicators, privilege escalation, log tampering detection
-- **Extracts IOCs**: external IPs, domains, URLs, file hashes, suspicious command history
-- **Builds timelines**: file modifications, auth events, package installations, login sessions
-- **Preserves evidence**: SHA-256 hashing of every artifact for chain-of-custody integrity
-
-### Design Principles
-
-- **Zero dependencies**: Pure Bash. No Python, Ruby, Go, or external tools to install.
-- **Forensically sound**: SHA-256 chain of custody for every evidence file collected.
-- **Modular execution**: Run all 8 modules or select only what you need.
-- **Non-destructive**: Read-only evidence collection. No system modifications.
-- **On-premises**: Runs entirely on the target system. No data exfiltration.
-- **Immediate deployment**: Download and execute. No compilation or configuration.
-
----
-
-## Quick Start
+It needs Bash 4 or later and root. There is nothing to install: it uses the commands of the system and leaves out what is missing.
 
 ```bash
-# Deploy and run (full investigation)
 curl -sO https://raw.githubusercontent.com/SiteQ8/ShadowPulse/main/shadowpulse.sh
 chmod +x shadowpulse.sh
 sudo ./shadowpulse.sh
-
-# Or clone and run
-git clone https://github.com/SiteQ8/ShadowPulse.git
-cd ShadowPulse
-sudo ./shadowpulse.sh
 ```
 
----
-
-## Modules
-
-| Module | Name | What It Collects and Detects |
-|--------|------|-----|
-| **01** | Volatile Data | Process trees, open file descriptors, deleted-but-open files, kernel modules, memory maps, environment variable secrets |
-| **02** | Persistence Hunting | Cron (system + per-user), systemd services/timers, init scripts, rc.local, shell profiles (.bashrc/.profile), SSH authorized_keys, LD_PRELOAD hijacking, at jobs |
-| **03** | Malware Detection | Hidden files (/tmp, /dev/shm), SUID audit, webshell signatures (14 patterns including c99, r57, WSO, b374k), crypto miners (xmrig, stratum), reverse shells, rootkit indicators, package integrity (rpm -Va / dpkg --verify), recently modified system binaries |
-| **04** | User Analysis | UID 0 accounts, passwordless users, NOPASSWD sudo rules, login history (last/lastb), SSH accepted/failed counts, recently created users |
-| **05** | Network Forensics | Active connections with process mapping, C2 port detection (4444/5555/1337/31337), DNS config audit, ARP table, routing, iptables/nftables, promiscuous mode |
-| **06** | Log Analysis | Auth/syslog/kernel/web server logs, log tampering detection (empty/truncated), brute force counting, privilege escalation attempts, audit log extraction |
-| **07** | IOC Extraction | External IPs (connections + logs), domain extraction, URL harvesting, SHA-256 hashes of suspicious files, shell history pattern matching (wget\|bash, base64 decode, /dev/tcp) |
-| **08** | Timeline | File modification timeline (72 hours), authentication events, package installation history, login session timeline |
-
----
-
-## Usage
-
-```
-sudo shadowpulse.sh [OPTIONS]
-
-Modules:
-  --all              Run all modules (default)
-  --volatile         Volatile data collection
-  --persistence      Persistence mechanism hunting
-  --malware          Malware and webshell detection
-  --users            User and authentication analysis
-  --network          Network forensics
-  --logs             Log analysis and anomaly detection
-  --ioc              IOC extraction
-  --timeline         Event timeline reconstruction
-
-Options:
-  --output DIR       Custom output directory
-  --quiet            Suppress banner and progress
-  --no-report        Skip HTML report generation
-  --help             Show help
-  --version          Show version
-```
-
-### Examples
+A full run searches the whole disk, and that takes minutes. When time is short, save what disappears first and come back for the rest:
 
 ```bash
-# Full investigation — all 8 modules
-sudo ./shadowpulse.sh
-
-# Threat hunting — focus on malware and persistence
-sudo ./shadowpulse.sh --malware --persistence
-
-# Network incident — connections and IOCs
-sudo ./shadowpulse.sh --volatile --network --ioc
-
-# Brute force investigation — users and logs
-sudo ./shadowpulse.sh --users --logs --timeline
-
-# Case management — custom output path
-sudo ./shadowpulse.sh --output /cases/INC-2026-042
-
-# Quiet mode — CI/CD or automated pipelines
-sudo ./shadowpulse.sh --quiet --no-report
+sudo ./shadowpulse.sh --volatile --network
 ```
 
----
+| Option | What it does |
+|---|---|
+| `--volatile` `--persistence` `--malware` `--users` `--network` `--logs` `--ioc` `--timeline` | Runs only the parts you name. Without any of them, all eight run |
+| `--output DIR` | Puts the case folder in another place, such as `/mnt/case-disk` |
+| `--quiet` | Prints the findings and the summary only |
+| `--no-report` | Leaves out `report.html` |
 
-## Output
+## What it keeps, and what it reports
 
-Every investigation produces a forensic evidence package:
+| Part | What it keeps | Critical | High | Medium |
+|---|---|---|---|---|
+| `--volatile` | Process tree, open files, kernel modules, a summary of memory maps, mounts, the environment of the shell | | A deleted file that is still open. A password or key in the environment | A kernel module without a signature. More than 20 processes under PID 1 |
+| `--persistence` | Cron and at jobs, systemd units and timers, start scripts, shell profiles, SSH keys and settings | A cron job or a shell profile that downloads, decodes or opens a connection. A library in `/etc/ld.so.preload` | Commands in `rc.local`. Root may sign in over SSH | A service file changed in the last 7 days |
+| `--malware` | SUID files, hidden files, changes in the system folders, the check of installed packages | One of 18 webshell patterns in the web folders. A miner. A reverse shell | Hidden files in `/tmp` and five other folders. A SUID program in an unusual place. A system program changed in the last day | A program that every user can change |
+| `--users` | Accounts, groups, sudo rules, sign ins and failed sign ins | A second account with user number 0 | An account without a password. More than 50 failed sign ins | A sudo rule that asks for no password |
+| `--network` | Connections with their programs, DNS, ARP, routes, firewall rules | A connection on port 1337, 4444, 5555, 6666, 8888, 9999 or 31337 | No firewall rule that refuses anything. A network card that listens to all traffic | A DNS server you have to confirm |
+| `--logs` | The last 2,000 lines of the system, sign in and web server logs, and today's audit records | A log with nothing in it | More than 100 failed passwords. More than 20 failed attempts to become root | |
+| `--ioc` | Outside addresses, domains, links and hashes to search for on other machines, and risky commands from the shell histories | | A download sent straight to a shell in a command history | |
+| `--timeline` | Files changed in the last 72 hours, sign ins and installed packages, in order | | | |
+
+## The case folder
 
 ```
-/var/shadowpulse/case-YYYYMMDD-HHMMSS/
-├── evidence/                     # 50+ raw evidence artifacts
-│   ├── processes-tree.txt        # Process hierarchy
-│   ├── deleted-files-open.txt    # Deleted but open files
-│   ├── cron-system.txt           # System cron jobs
-│   ├── cron-users.txt            # Per-user cron jobs
-│   ├── systemd-services.txt      # All systemd units
-│   ├── ssh-authorized-keys.txt   # SSH public keys
-│   ├── webshells-*.txt           # Detected webshell files
-│   ├── suid-binaries.txt         # SUID/SGID audit
-│   ├── netstat-established.txt   # Active connections
-│   ├── ioc-ips.txt               # External IP addresses
-│   ├── ioc-hashes.txt            # SHA-256 file hashes
-│   ├── timeline-files.txt        # File modification timeline
-│   └── ...
-├── chain-of-custody.sha256       # SHA-256 of every evidence file
-└── report.html                   # Visual forensic report
+/var/shadowpulse/case-20261222-134258/
+  evidence/                 about 60 text files, one for each thing it looked at
+  chain-of-custody.sha256   the hash of each file, taken as soon as it was written
+  report.html               the findings by level, each with what to do next
 ```
 
-### Chain of Custody
+To check later that nothing changed:
 
-Every evidence file is SHA-256 hashed immediately after collection. The `chain-of-custody.sha256` file provides cryptographic proof that evidence has not been modified after collection, essential for legal proceedings and compliance audits.
+```bash
+cd /var/shadowpulse/case-20261222-134258
+sha256sum -c chain-of-custody.sha256
+```
 
-### HTML Report
+Copy the hashes to another place on the same day. Whoever can change the evidence can change them too.
 
-The forensic report includes an executive summary with severity-scored findings (Critical/High/Medium/Low), remediation guidance for every finding, evidence file listing, and case metadata (hostname, kernel, timestamp, investigator).
+## Before you run it
 
----
+- **It writes to the disk.** The case folder lands on the machine itself unless you use `--output`. If the evidence may go to court, take an image of the disk and the memory first.
+- **It trusts the machine.** It uses the `ps`, `ss` and `ls` it finds there. A rootkit that lies to them lies to the script as well.
+- **A finding is a question.** Developer tools leave hidden files, updates change system programs, honest PHP code can look like a webshell, and `curl` in a cron job may be your own. Read the finding before you act on its level.
+- **It reads files, not the journal.** A machine that keeps its logs only in the systemd journal gives the log checks nothing to read.
+- **The folder holds secrets.** Sudo rules, shell histories and the environment are in it. Only root can open it, so keep it that way when you copy it.
+- **Ask first.** Use it on machines you own, or with the written permission of their owner.
 
-## Detections
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md). To add a check, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-### Persistence (Module 2)
+<!-- about -->
+## The author and the book
 
-| Detection | Severity | Technique |
-|-----------|----------|-----------|
-| Cron with curl/wget/nc/base64 | CRITICAL | Scheduled download and execute |
-| Shell profile injection | CRITICAL | .bashrc/.bash_profile code injection |
-| LD_PRELOAD hijacking | CRITICAL | Library injection via /etc/ld.so.preload |
-| SSH root login enabled | HIGH | PermitRootLogin yes |
-| Active rc.local commands | HIGH | Init-level persistence |
-| Recently modified systemd services | MEDIUM | Service file tampering (7-day window) |
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-### Malware (Module 3)
+ShadowPulse is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-| Detection | Severity | Indicators |
-|-----------|----------|------------|
-| Webshells (14 signatures) | CRITICAL | eval(base64_decode), system($_), c99shell, r57shell, WSO, b374k, FilesMan, AnonymousFox |
-| Crypto miners | CRITICAL | xmrig, minerd, cpuminer, stratum, cryptonight |
-| Reverse shells | CRITICAL | bash -i, /dev/tcp, nc -e, python socket |
-| Hidden process (rootkit) | CRITICAL | /proc PID without matching ps entry |
-| Modified system binaries | HIGH | /usr/bin, /sbin changes in 24 hours |
-| Deleted-but-open files | HIGH | Malware evasion via file deletion |
-| Unusual SUID binaries | HIGH | SUID outside standard paths |
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a new way of staying on a machine appears, a check for it goes into the script, and the place it uses goes into the chapter’s account of eradication. It adds:
 
-### Network (Module 5)
+- What to take from a Linux machine in the first hour, in the order in which it disappears (chapter 19, Security Operations, Threat Intelligence and Incident Response)
+- Chain of custody in practice: a hash taken as each file is collected, and checked later (chapter 19, Security Operations, Threat Intelligence and Incident Response)
+- The places an intruder comes back from, from cron to SSH keys, as a list for a purple team exercise (chapter 20, Offensive Security and Assurance)
 
-| Detection | Severity | Indicators |
-|-----------|----------|------------|
-| C2 port connections | CRITICAL | Outbound to 4444, 5555, 6666, 1337, 31337 |
-| No firewall rules | HIGH | No DROP/REJECT in iptables or nftables |
-| Promiscuous mode | HIGH | Network interface sniffing |
-| Non-standard DNS | MEDIUM | DNS servers outside known providers |
+The [About page](https://siteq8.github.io/ShadowPulse/about/) shows where each of these lands in the book.
 
----
+<br clear="both">
 
-## Disclaimer
+<div dir="rtl">
 
-ShadowPulse is designed for authorized incident response and forensic investigations on systems you own or have explicit written authorization to investigate. Running this tool on systems without authorization may violate applicable laws. Evidence collection is read-only and non-destructive.
+## عن الأداة والكتاب
 
----
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-## Contributing
+&rlm;ShadowPulse ملف Bash واحد لأول فحص على جهاز لينكس بعد الحادثة، يحفظ ما يزول أولا ويبحث عن آثار المهاجم، ثم يكتب تقريرا ومعه بصمة كل ملف جمعه.
 
-Contributions welcome:
+أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
 
-- Additional malware signatures and detection patterns
-- Cloud-specific forensic modules (AWS, Azure, GCP)
-- Container forensics (Docker, Kubernetes)
-- Memory acquisition integration
-- YARA rule integration
-- STIX/TAXII IOC export format
+تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+حين تظهر حيلة جديدة للبقاء في الجهاز يضاف فحصها إلى الأداة، ثم يضاف موضعها إلى شرح الاستئصال في فصل الحوادث.
 
----
+- المواضع التي يعود منها المهاجم إلى الجهاز، من المهام المجدولة إلى مفاتيح SSH (الفصل 8، أمن الأنظمة ونقاط النهاية)
+- ما يجمع من جهاز لينكس في الساعة الأولى، مرتبا بسرعة زواله من الاتصالات إلى الملفات (الفصل 15، الاستجابة للحوادث والتحقيق الرقمي)
+- مثال عملي على سلسلة الحيازة: بصمة تحسب لكل ملف عند جمعه ثم يتحقق منها (الفصل 15، الاستجابة للحوادث والتحقيق الرقمي)
 
-## Demo data
+في [صفحة عن الأداة](https://siteq8.github.io/ShadowPulse/about/ar/) موضع كل إضافة من فصول الكتاب.
 
-Demo data: the terminal output on the project page and the sample results in this README are hardcoded samples that only show how the tool works. Every host, domain and organisation in them is fictional.
+<br clear="both">
+
+</div>
+<!-- /about -->
 
 ## License
 
-MIT License, see [LICENSE](LICENSE).
-
----
-
-<div align="center">
-  <sub>ShadowPulse, Linux Threat Hunting and Incident Response Toolkit</sub><br>
-  <sub><a href="https://github.com/SiteQ8">@SiteQ8</a>, Ali AlEnezi, Made in Kuwait</sub>
-</div>
+MIT, see [LICENSE](LICENSE).
