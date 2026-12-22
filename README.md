@@ -45,11 +45,11 @@ sudo ./shadowpulse.sh --volatile --network
 | `--volatile` | Process tree, open files, kernel modules, a summary of memory maps, mounts, the environment of the shell | | A deleted file that is still open. A password or key in the environment | A kernel module without a signature. More than 20 processes under PID 1 |
 | `--persistence` | Cron and at jobs, systemd units and timers, start scripts, shell profiles, SSH keys and settings | A cron job or a shell profile that downloads, decodes or opens a connection. A library in `/etc/ld.so.preload` | Commands in `rc.local`. Root may sign in over SSH | A service file changed in the last 7 days |
 | `--malware` | SUID files, hidden files, changes in the system folders, the check of installed packages | One of 18 webshell patterns in the web folders. A miner. A reverse shell | Hidden files in `/tmp` and five other folders. A SUID program in an unusual place. A system program changed in the last day | A program that every user can change |
-| `--users` | Accounts, groups, sudo rules, sign ins and failed sign ins | A second account with user number 0 | An account without a password. More than 50 failed sign ins | A sudo rule that asks for no password |
+| `--users` | Accounts, groups, sudo rules, sign-ins and failed sign-ins | A second account with user number 0 | An account without a password. More than 50 failed sign-ins | A sudo rule that asks for no password |
 | `--network` | Connections with their programs, DNS, ARP, routes, firewall rules | A connection on port 1337, 4444, 5555, 6666, 8888, 9999 or 31337 | No firewall rule that refuses anything. A network card that listens to all traffic | A DNS server you have to confirm |
-| `--logs` | The last 2,000 lines of the system, sign in and web server logs, and today's audit records | A log with nothing in it | More than 100 failed passwords. More than 20 failed attempts to become root | |
+| `--logs` | The last 2,000 lines of the system, sign-in and web server logs, and today's audit records | A log with nothing in it | More than 100 failed passwords. More than 20 failed attempts to become root | |
 | `--ioc` | Outside addresses, domains, links and hashes to search for on other machines, and risky commands from the shell histories | | A download sent straight to a shell in a command history | |
-| `--timeline` | Files changed in the last 72 hours, sign ins and installed packages, in order | | | |
+| `--timeline` | Files changed in the last 72 hours, sign-ins and installed packages, in order | | | |
 
 ## The case folder
 

@@ -100,11 +100,11 @@ What to look at (everything, when none is given):
   --volatile         Processes, open files, kernel modules, mounts
   --persistence      Cron, systemd, shell profiles, SSH keys, ld.so.preload
   --malware          Hidden files, webshells, miners, reverse shells, SUID files
-  --users            Accounts, sudo rules, logins
+  --users            Accounts, sudo rules, sign-ins
   --network          Connections, DNS, ARP, routes, firewall
-  --logs             System, sign in and web server logs
+  --logs             System, sign-in and web server logs
   --ioc              Addresses, domains, links and hashes to search for elsewhere
-  --timeline         Files changed in 72 hours, sign ins, packages
+  --timeline         Files changed in 72 hours, sign-ins, packages
   --all              Everything
 
 Options:
@@ -384,13 +384,13 @@ save_evidence "wtmp-logins.txt" "last -f /var/log/wtmp | head -100"
 save_evidence "currently-logged.txt" "w; echo ---; who"
 failed_logins=$(lastb 2>/dev/null | grep -vcE '^$|^btmp begins')
 if (( failed_logins > 50 )); then
-    add_finding "HIGH" "Many failed sign ins" "${failed_logins} in /var/log/btmp" "Look at the addresses in lastb-failed.txt and block the ones that keep trying."
+    add_finding "HIGH" "Many failed sign-ins" "${failed_logins} in /var/log/btmp" "Look at the addresses in lastb-failed.txt and block the ones that keep trying."
 fi
 
 save_evidence "auth-log.txt" "cat ${SIGNIN_LOGS[*]} | grep -E 'sshd|sudo|su:' | tail -500"
 ssh_accepted=$(cat "${SIGNIN_LOGS[@]}" 2>/dev/null | grep -c "Accepted")
 ssh_failed=$(cat "${SIGNIN_LOGS[@]}" 2>/dev/null | grep -c "Failed")
-log_data "SSH sign ins in the log: ${ssh_accepted} accepted, ${ssh_failed} failed"
+log_data "SSH sign-ins in the log: ${ssh_accepted} accepted, ${ssh_failed} failed"
 save_evidence "recent-users.txt" "cat ${SIGNIN_LOGS[*]} | grep -E 'useradd|adduser|new user' | tail -20"
 
 log_pass "Accounts done"
@@ -467,7 +467,7 @@ save_evidence "audit-log.txt" "ausearch -m execve -ts today | tail -500 || tail 
 
 bf_count=$(cat "${SIGNIN_LOGS[@]}" 2>/dev/null | grep -cE "Failed password|authentication failure")
 if (( bf_count > 100 )); then
-    add_finding "HIGH" "Signs of password guessing" "${bf_count} failed sign ins in the log" "Look for an accepted sign in from one of those addresses, then block them."
+    add_finding "HIGH" "Signs of password guessing" "${bf_count} failed sign-ins in the log" "Look for an accepted sign-in from one of those addresses, then block them."
 fi
 
 priv_esc=$(cat "${SIGNIN_LOGS[@]}" 2>/dev/null | grep -cE 'sudo.*FAILED|COMMAND.*sudo|su\[.*authentication failure')
@@ -532,6 +532,7 @@ fi
 # ---------------------------------------------------------------- report
 
 total=${#F_LEVEL[@]}
+noun="findings"; (( total == 1 )) && noun="finding"
 score=$((100 - CRITICAL_COUNT * 15 - HIGH_COUNT * 8 - MEDIUM_COUNT * 3))
 (( score < 0 )) && score=0
 
@@ -594,7 +595,7 @@ footer { margin: 56px 0 40px; color: var(--soft); }
 <body>
 <header><div class="wrap"><h1>$(esc "$HOSTNAME")</h1><p>First look after an incident, ${DATE_ISO}</p></div></header>
 <main class="wrap">
-<p class="sum"><b>${total}</b> findings: ${CRITICAL_COUNT} critical, ${HIGH_COUNT} high, ${MEDIUM_COUNT} medium</p>
+<p class="sum"><b>${total}</b> ${noun}: ${CRITICAL_COUNT} critical, ${HIGH_COUNT} high, ${MEDIUM_COUNT} medium</p>
 <p class="soft">Score ${score} out of 100. It starts at 100 and loses 15 for each critical finding, 8 for a high one and 3 for a medium one.</p>
 <dl>
 <dt>Kernel</dt><dd>$(esc "$(uname -r)")</dd>
@@ -620,7 +621,7 @@ fi
 
 # ---------------------------------------------------------------- summary
 
-printf '\n%s%s findings on %s%s: %s critical, %s high, %s medium\n' "$BOLD" "$total" "$HOSTNAME" "$N" "$CRITICAL_COUNT" "$HIGH_COUNT" "$MEDIUM_COUNT"
+printf '\n%s%s %s on %s%s: %s critical, %s high, %s medium\n' "$BOLD" "$total" "$noun" "$HOSTNAME" "$N" "$CRITICAL_COUNT" "$HIGH_COUNT" "$MEDIUM_COUNT"
 printf '  Evidence  %s\n' "$EVIDENCE_DIR"
 $NO_REPORT || printf '  Report    %s\n' "$REPORT_FILE"
 printf '  Hashes    %s\n' "$HASHES_FILE"
