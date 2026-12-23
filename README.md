@@ -1,19 +1,18 @@
-<!-- logo -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
-    <img src="docs/about/logo.svg" height="84" alt="ShadowPulse">
-  </picture>
-</p>
-<!-- /logo -->
+# <img src="docs/about/mark.svg" width="36" height="36" alt="" align="center"> ShadowPulse
 
-# ShadowPulse
+<!-- film -->
+![Ten seconds of ShadowPulse on an invented server: it saves the connections and the programs first, then examines the rest and reports twelve findings](docs/flow.gif)
 
-One Bash script for the first look at a Linux machine after an incident. It saves what disappears first, runs 29 checks for traces of an intruder, and writes a report with a SHA-256 for every file it kept.
+The first look at a Linux machine after a break-in. What disappears first is saved first.
+
+**[How it works](https://siteq8.github.io/ShadowPulse/)** | [بالعربية](#بالعربية)
+<!-- /film -->
+
+It is one Bash script. It runs 29 checks for traces of an intruder and writes a report, with a SHA-256 for every file it kept.
 
 ![The report: a machine with 12 findings, each with its evidence and what to do](docs/report.webp)
 
-*The report of a run on a machine prepared for this page. Its name, its addresses and its files are made up.*
+*The report of the run in the film. The server, its name, its addresses and its files are invented.*
 
 ## Run it
 
@@ -73,6 +72,7 @@ Copy the hashes to another place on the same day. Whoever can change the evidenc
 
 - **It writes to the disk.** The case folder lands on the machine itself unless you use `--output`. If the evidence may go to court, take an image of the disk and the memory first.
 - **It trusts the machine.** It uses the `ps`, `ss` and `ls` it finds there. A rootkit that lies to them lies to the script as well.
+- **It does not copy programs.** A running program whose file was deleted is only written down. Copy it from `/proc/<pid>/exe` before you stop it.
 - **A finding is a question.** Developer tools leave hidden files, updates change system programs, honest PHP code can look like a webshell, and `curl` in a cron job may be your own. Read the finding before you act on its level.
 - **It reads files, not the journal.** A machine that keeps its logs only in the systemd journal gives the log checks nothing to read.
 - **The folder holds secrets.** Sudo rules, shell histories and the environment are in it. Only root can open it, so keep it that way when you copy it.
@@ -81,41 +81,31 @@ Copy the hashes to another place on the same day. Whoever can change the evidenc
 What changed in each version is in [CHANGELOG.md](CHANGELOG.md). To add a check, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 <!-- about -->
-## The author and the book
+## In my textbook
 
-<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="280" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-ShadowPulse is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+The incident response chapter of my textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/), takes evidence from a Linux machine in this same order, and the file of hashes that ShadowPulse writes is its example of a chain of custody. When I learn of a new way back into a machine, I add the check here and the hiding place there.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). A new way of staying on a machine adds a check to the script, and a hiding place to what the book says about eradication. It adds:
-
-- What to take from a Linux machine in the first hour, in the order in which it disappears (chapter 19, Security Operations, Threat Intelligence and Incident Response)
-- Chain of custody in practice: a hash taken as each file is collected, and checked later (chapter 19, Security Operations, Threat Intelligence and Incident Response)
-- The places an intruder comes back from, from cron to SSH keys, as a list for a purple team exercise (chapter 20, Offensive Security and Assurance)
-
-The [About page](https://siteq8.github.io/ShadowPulse/about/) shows where each of these lands in the book.
+ShadowPulse is the work of [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait. [My other tools](https://github.3li.info/)
 
 <br clear="both">
 
 <div dir="rtl">
 
-## عن الأداة والكتاب
+## بالعربية
 
-<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+<!-- film-ar -->
+أول فحص لجهاز لينكس بعد الاختراق، يحفظ أولا ما يضيع أولا.
 
-&rlm;ShadowPulse ملف Bash واحد لأول فحص على جهاز لينكس بعد الحادثة، يحفظ ما يزول أولا ويبحث عن آثار المهاجم، ثم يكتب تقريرا فيه بصمة كل ملف جمعه.
+**[شرحها](https://siteq8.github.io/ShadowPulse/ar/)**
+<!-- /film-ar -->
 
-الأداة من إعداد [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="280" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+في فصل الاستجابة للحوادث من كتابي [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/) ما يجمع من جهاز لينكس في ساعته الأولى بهذا الترتيب نفسه، وملف البصمات الذي يكتبه ShadowPulse مثاله على سلسلة الحيازة، وكلما عرفت حيلة جديدة للعودة إلى الجهاز أضفت فحصها هنا وموضعها هناك.
 
-الحيلة الجديدة للبقاء في الجهاز يضاف فحصها إلى الأداة، وموضعها إلى كلام الكتاب عن الاستئصال.
-
-- المواضع التي يعود منها المهاجم إلى الجهاز، من المهام المجدولة إلى مفاتيح SSH (الفصل 8، أمن الأنظمة ونقاط النهاية)
-- ما يجمع من جهاز لينكس في الساعة الأولى، مرتبا بسرعة زواله من الاتصالات إلى الملفات (الفصل 15، الاستجابة للحوادث والتحقيق الرقمي)
-- مثال عملي على سلسلة الحيازة: بصمة تحسب لكل ملف عند جمعه ثم يتحقق منها (الفصل 15، الاستجابة للحوادث والتحقيق الرقمي)
-
-في [صفحة عن الأداة](https://siteq8.github.io/ShadowPulse/about/ar/) موضع كل إضافة من فصول الكتاب.
+&rlm;ShadowPulse من عمل [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات في الكويت، و[هذه بقية أدواتي](https://github.3li.info/ar/).
 
 <br clear="both">
 

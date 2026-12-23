@@ -568,13 +568,13 @@ cat > "$REPORT_FILE" << EOF
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>$(esc "$HOSTNAME"), ShadowPulse report</title>
 <style>
-:root { --paper: #f8f6fb; --ink: #1d1730; --soft: #585069; --line: #d9d3e3; --violet: #231942; --critical: #a01526; --high: #a34200; --medium: #755700; }
+:root { --paper: #ffffff; --ink: #10161c; --soft: #47535f; --line: #d7dde3; --night: #0f141a; --critical: #a8241b; --high: #ab480a; --medium: #80580d; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
-header { padding: 28px 0; background: var(--violet); color: #f8f6fb; }
+header { padding: 28px 0; background: var(--night); color: #ffffff; }
 .wrap { width: min(1080px, 100% - 40px); margin: 0 auto; }
 h1 { margin: 0; font-size: 32px; line-height: 1.25; overflow-wrap: anywhere; }
-header p { margin: 6px 0 0; color: #cfc4e4; }
+header p { margin: 6px 0 0; color: #a8b4c0; }
 h2 { margin: 44px 0 12px; font-size: 21px; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 28px; margin: 28px 0 0; }
 dt { color: var(--soft); } dd { margin: 0; overflow-wrap: anywhere; }
@@ -588,7 +588,7 @@ th { border: 0; padding-block: 0 8px; font-weight: 400; color: var(--soft); }
 .found pre { margin: 6px 0 0; color: var(--soft); font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .critical td:first-child { color: var(--critical); } .high td:first-child { color: var(--high); } .medium td:first-child { color: var(--medium); }
 .files td { padding-block: 7px; font-size: 15px; } .files td:last-child { width: 120px; text-align: right; font-variant-numeric: tabular-nums; }
-code { padding: 2px 6px; background: #ebe6f3; font: 14px/1.6 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+code { padding: 2px 6px; background: #f2f5f7; font: 14px/1.6 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 footer { margin: 56px 0 40px; color: var(--soft); }
 @media (max-width: 720px) { .found tr { display: block; padding: 14px 0; border-top: 1px solid var(--line); } .found th { display: none; } .found td, .found td:first-child, .found td:last-child { display: block; width: auto; padding: 0 0 6px; border: 0; } }
 @media print { header { background: none; color: inherit; } header p { color: var(--soft); } tr { break-inside: avoid; } }
